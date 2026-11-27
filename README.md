@@ -36,8 +36,9 @@ use dhcp6client
 fn duid_ll(last: Int, var d: Vec[u8; 130])
     var ll: Vec[u8; 128] = Vec.new()
     for b in [2, 0, 0, 0, 0, last]
-        let _p = ll.push(b as u8)
-    let _ok = dhcp6msg.duid_ll(var d, 1, var ll)
+        // The six bytes fit the 128 the buffer holds.
+        let _ = ll.push(b as u8)
+    let _ = dhcp6msg.duid_ll(var d, 1, var ll)
 
 // Stand-in for the server: a message of `kind` for the transaction `txid`
 // that grants 2001:db8::100 for two hours.
@@ -63,19 +64,19 @@ fn main() [io]
 
     // The first tick schedules the Solicit after a random delay of up to
     // a second; the second, at that time, builds it.
-    let _a = dhcp6client.client_tick(var client, 0, 0x0001F401, var datagram)
+    dhcp6client.client_tick(var client, 0, 0x0001F401, var datagram)
     let sent = dhcp6client.client_tick(var client, 500, 0x0001F402, var datagram)
     if sent == dhcp6client.DHCP6_ACT_SEND
         // Send: write `datagram` to ff02::1:2 port 547.
         // Receive: here the server's Advertise comes back at once.
-        let _b = server_message(dhcp6msg.DHCP6_ADVERTISE, dhcp6msg.xid(var datagram), var answer)
-        let _c = dhcp6client.client_receive(var client, 600, 0, var answer, var datagram)
+        server_message(dhcp6msg.DHCP6_ADVERTISE, dhcp6msg.xid(var datagram), var answer)
+        dhcp6client.client_receive(var client, 600, 0, var answer, var datagram)
 
     // The client waits out the first timeout for better offers, then asks.
     let asked = dhcp6client.client_tick(var client, 1550, 0x0003E803, var datagram)
     if asked == dhcp6client.DHCP6_ACT_SEND
-        let _d = server_message(dhcp6msg.DHCP6_REPLY, dhcp6msg.xid(var datagram), var answer)
-        let _e = dhcp6client.client_receive(var client, 1600, 0, var answer, var datagram)
+        server_message(dhcp6msg.DHCP6_REPLY, dhcp6msg.xid(var datagram), var answer)
+        dhcp6client.client_receive(var client, 1600, 0, var answer, var datagram)
 
     if dhcp6client.client_has_lease(var client)
         let a = dhcp6client.client_address(var client)
